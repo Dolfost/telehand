@@ -15,11 +15,16 @@ two things:
 
 | You type | What happens |
 |---|---|
-| `.c why is the sky blue` | Claude's answer takes the message's place, under your question. Everyone in the chat reads it, labelled **Claude:**. |
+| `.c why is the sky blue` | Claude's answer comes as a reply to your message. Everyone in the chat reads it, labelled **Claude:**. |
 | `.cc why is the sky blue` | The message is deleted, and question and answer go to Saved Messages. Nobody else reads them. |
 
 Typed as a reply, either one gives Claude the message you replied to as well:
 `.c translate`, `.cc is this true?`, or just `.c` to have it explained.
+
+A Cyrillic `с` works as the Latin `c` it looks like (`.с`, `.сс`), for a
+keyboard left in the other layout. With `answer = "edit"`
+(`TELEHAND_ANSWER=edit`) the public answer goes into your message itself,
+under the question, instead of a reply.
 
 What it will and will not do:
 
@@ -83,7 +88,7 @@ as the account**: keep it out of backups you do not trust and out of git.
 		enable = true;
 		user = "alice";
 		claude.package = pkgs.claude-code; # or leave it to the system's PATH
-		# public = ".c"; private = ".cc";
+		# public = ".c"; private = ".cc"; answer = "reply"; # or "edit"
 		# claude.model = "haiku"; claude.timeout = 120;
 	};
 }
@@ -98,7 +103,7 @@ every question: where, and whether it was answered, never the text.
 It is one Python file, `telehand.py`, that needs `telethon` (and `cryptg`, if
 files should move fast). The service is `telehand listen` under whatever
 keeps a process running; its settings are environment variables:
-`TELEHAND_PUBLIC`, `TELEHAND_PRIVATE`, `TELEHAND_MODEL`, `TELEHAND_TIMEOUT`,
+`TELEHAND_PUBLIC`, `TELEHAND_PRIVATE`, `TELEHAND_ANSWER`, `TELEHAND_MODEL`, `TELEHAND_TIMEOUT`,
 `TELEHAND_CLAUDE` (the command, `claude`).
 
 ## Mind

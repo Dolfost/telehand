@@ -54,6 +54,16 @@ in
 			description = "The word that starts a question answered in Saved Messages; the message itself is deleted.";
 		};
 
+		answer = mkOption {
+			type = types.enum [ "reply" "edit" ];
+			default = "reply";
+			description = ''
+				How a public answer is posted: `reply`, a message of its own in
+				reply to the question, or `edit`, into the question's message,
+				under it.
+			'';
+		};
+
 		claude = {
 			package = mkOption {
 				type = types.nullOr types.package;
@@ -91,6 +101,7 @@ in
 			environment = {
 				TELEHAND_PUBLIC = cfg.public;
 				TELEHAND_PRIVATE = cfg.private;
+				TELEHAND_ANSWER = cfg.answer;
 				TELEHAND_TIMEOUT = toString cfg.claude.timeout;
 			} // lib.optionalAttrs (cfg.claude.model != null) { TELEHAND_MODEL = cfg.claude.model; };
 			serviceConfig = {
