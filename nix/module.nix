@@ -80,9 +80,17 @@ in
 				example = "haiku";
 				description = "The model that answers (`claude --model`); null is Claude Code's own default.";
 			};
+			web = mkOption {
+				type = types.bool;
+				default = true;
+				description = ''
+					Let Claude search the web and fetch pages for an answer. It
+					has no other tools either way.
+				'';
+			};
 			timeout = mkOption {
 				type = types.ints.positive;
-				default = 120;
+				default = 180;
 				description = "Seconds an answer may take.";
 			};
 		};
@@ -103,6 +111,7 @@ in
 				TELEHAND_PRIVATE = cfg.private;
 				TELEHAND_ANSWER = cfg.answer;
 				TELEHAND_TIMEOUT = toString cfg.claude.timeout;
+				TELEHAND_WEB = if cfg.claude.web then "1" else "0";
 			} // lib.optionalAttrs (cfg.claude.model != null) { TELEHAND_MODEL = cfg.claude.model; };
 			serviceConfig = {
 				User = cfg.user;

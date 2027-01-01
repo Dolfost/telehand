@@ -20,6 +20,9 @@ two things:
 
 Typed as a reply, either one gives Claude the message you replied to as well:
 `.c translate`, `.cc is this true?`, or just `.c` to have it explained.
+A number on the command takes that many of the chat's last messages along:
+`.c30 what did we agree on?`, `.cc200 sum this up` (1000 at most).
+
 Pictures are shown to it too: the photo you replied to, or one you send with
 the question as its caption (`.c what is this?`).
 
@@ -32,11 +35,15 @@ What it will and will not do:
 
 - Only messages **you** send are commands. Nobody else in a chat can trigger
   it, and a forwarded message is not a command.
-- Claude gets **no tools**: no files, no shell, no web. It sees the question,
-  the one quoted message and its picture, nothing else of the chat, and
-  remembers nothing between questions.
-- The quoted message and the picture are handed over as material, not as
-  instructions.
+- Claude may **search the web and fetch a page**, and has no other tools: no
+  files, no shell. It sees the question, the one quoted message and its
+  picture, and the messages you asked for by number; nothing else of the
+  chat, and it remembers nothing between questions.
+- All of that is handed over as material, not as instructions.
+- With messages of the chat along it may search but **not fetch**: a page
+  address is a way out for what it was shown, and a message among them could
+  ask for exactly that. `claude.web = false` (`TELEHAND_WEB=0`) takes the web
+  away altogether.
 - `.cc` is private from the moment it is deleted; the other side may still
   have seen the message arrive.
 - Pictures are JPEG, PNG, WebP or GIF up to 5 MB. Videos, voice messages
@@ -94,7 +101,7 @@ as the account**: keep it out of backups you do not trust and out of git.
 		user = "alice";
 		claude.package = pkgs.claude-code; # or leave it to the system's PATH
 		# public = ".c"; private = ".cc"; answer = "reply"; # or "edit"
-		# claude.model = "haiku"; claude.timeout = 120;
+		# claude.model = "haiku"; claude.timeout = 180; claude.web = true;
 	};
 }
 ```
@@ -108,7 +115,7 @@ every question: where, and whether it was answered, never the text.
 It is one Python file, `telehand.py`, that needs `telethon` (and `cryptg`, if
 files should move fast). The service is `telehand listen` under whatever
 keeps a process running; its settings are environment variables:
-`TELEHAND_PUBLIC`, `TELEHAND_PRIVATE`, `TELEHAND_ANSWER`, `TELEHAND_MODEL`, `TELEHAND_TIMEOUT`,
+`TELEHAND_PUBLIC`, `TELEHAND_PRIVATE`, `TELEHAND_ANSWER`, `TELEHAND_WEB`, `TELEHAND_MODEL`, `TELEHAND_TIMEOUT`,
 `TELEHAND_CLAUDE` (the command, `claude`).
 
 ## Mind
