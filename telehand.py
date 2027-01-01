@@ -66,7 +66,7 @@ from telethon.errors import MessageNotModifiedError
 from telethon.extensions import markdown
 from telethon.helpers import add_surrogate
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 CONFIG = Path(os.environ.get("TELEHAND_CONFIG")
               or Path.home() / ".config" / "telehand")
 PUBLIC = os.environ.get("TELEHAND_PUBLIC", ".c")
@@ -82,6 +82,9 @@ WEB = os.environ.get("TELEHAND_WEB", "1") not in ("0", "false", "no", "")
 # The most messages of a chat a command takes along, and of their text.
 HISTORY_MOST = 1000
 HISTORY_ROOM = 120000
+# Of the pictures among them, the newest this many are shown, at the size
+# Telegram shows them in a chat (800 px) and not the full one.
+HISTORY_PICTURES = 20
 # Claude runs at once for this many questions; the rest wait.
 AT_ONCE = 2
 # Telegram's limit for a message is 4096 UTF-16 units.
@@ -392,37 +395,54 @@ def picture_kind(message):
     return None
 
 
-async def picture(message):
+async def picture(message, small=False):
     """(media type, bytes) of a message's picture, or None."""
     found = picture_kind(message)
     if not found:
         return None
-    data = await message.download_media(file=bytes)
+    thumb = None
+    if small and message.photo:
+        # The sizes of a photo go s, m, x, y, w: 100 to 2560 px.
+        sizes = [size for size in message.photo.sizes
+                 if getattr(size, "type", "") in ("m", "x")]
+        thumb = sizes[-1].type if sizes else None
+    data = await message.download_media(file=bytes, thumb=thumb)
     if not data or len(data) > PICTURE_BYTES:
         return None
     return found, data
 
 
 async def history(client, event, number):
-    """The last messages of the chat before the command, as text."""
-    lines = []
+    """The last messages of the chat before the command: their text, and
+    the newest pictures among them as (what it is, media type, bytes)."""
+    lines, pictures = [], []
     messages = await client.get_messages(
         event.chat_id, limit=min(number, HISTORY_MOST), max_id=event.id)
     for message in messages:  # newest first
         if message.action:
             continue
         who = utils.get_display_name(message.sender) if message.sender else "?"
-        body = " ".join(filter(None, [attachment(message), message.raw_text]))
+        shown = None
+        if len(pictures) < HISTORY_PICTURES:
+            shown = await picture(message, small=True)
+        if shown:
+            mark = f"[picture #{message.id}, shown above]"
+            pictures.append((f"Picture #{message.id} of the chat history:",
+                             *shown))
+        else:
+            mark = attachment(message)
+        body = " ".join(filter(None, [mark, message.raw_text]))
         stamp = message.date.astimezone().strftime("%Y-%m-%d %H:%M")
         lines.append(f"[{stamp}] {who}: {body}")
         if sum(map(len, lines)) > HISTORY_ROOM:
             break
-    return "\n".join(reversed(lines))
+    return "\n".join(reversed(lines)), list(reversed(pictures))
 
 
 async def ask_claude(question, quoted=None, author=None, pictures=(),
                      chat=None):
-    """Claude's answer, or a line on why there is none."""
+    """Claude's answer, or a line on why there is none. pictures are
+    (what it is, media type, bytes)."""
     parts = []
     if chat:
         parts.append(f"<chat_history>\n{chat}\n</chat_history>")
@@ -435,11 +455,12 @@ async def ask_claude(question, quoted=None, author=None, pictures=(),
                  + "\n</question>")
     # One message as Claude Code reads them from a stream: that is the form
     # that can carry pictures.
-    content = [
-        {"type": "image", "source": {
+    content = []
+    for what, found, data in pictures:
+        content.append({"type": "text", "text": what})
+        content.append({"type": "image", "source": {
             "type": "base64", "media_type": found,
-            "data": base64.b64encode(data).decode()}}
-        for found, data in pictures]
+            "data": base64.b64encode(data).decode()}})
     content.append({"type": "text", "text": "\n\n".join(parts)})
     asked = json.dumps({"type": "user", "message": {
         "role": "user", "content": content}}) + "\n"
@@ -502,7 +523,8 @@ async def ask(args):
         image = Path(image).expanduser()
         if image.suffix.lower() not in kinds:
             sys.exit(f"not a picture Claude is shown: {image}")
-        pictures.append((kinds[image.suffix.lower()], image.read_bytes()))
+        pictures.append(("The picture sent with the question:",
+                         kinds[image.suffix.lower()], image.read_bytes()))
     answer, problem = await ask_claude(
         " ".join(args.question), pictures=pictures)
     if problem:
@@ -533,22 +555,30 @@ async def listen(args):
     async def answer(event, private, question, number):
         quoted = author = None
         # A picture the question is the caption of, then the one replied to.
-        pictures = [await picture(event.message)]
+        pictures = []
+        shown = await picture(event.message)
+        if shown:
+            pictures.append(("The picture sent with the question:", *shown))
         if event.is_reply:
             replied = await event.get_reply_message()
             if replied:
-                pictures.append(await picture(replied))
+                shown = await picture(replied)
+                if shown:
+                    pictures.append((
+                        "The picture of the quoted message:", *shown))
                 quoted = " ".join(filter(None, [
-                    "[the picture attached]" if pictures[-1]
+                    "[its picture is shown above]" if shown
                     else attachment(replied), replied.raw_text]))
                 if replied.out:
                     author = utils.get_display_name(me)
                 else:
                     author = utils.get_display_name(await replied.get_sender())
-        pictures = [found for found in pictures if found]
         if not question and not quoted and not pictures and not number:
             return
-        chat_text = await history(client, event, number) if number else None
+        chat_text = None
+        if number:
+            chat_text, seen = await history(client, event, number)
+            pictures = seen + pictures
         # In the message itself its question stays on top; a reply has the
         # question right above it already.
         head = question if ANSWER == "edit" else ""

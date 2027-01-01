@@ -21,7 +21,8 @@ two things:
 Typed as a reply, either one gives Claude the message you replied to as well:
 `.c translate`, `.cc is this true?`, or just `.c` to have it explained.
 A number on the command takes that many of the chat's last messages along:
-`.c30 what did we agree on?`, `.cc200 sum this up` (1000 at most).
+`.c30 what did we agree on?`, `.cc200 sum this up` (1000 at most). The
+newest 20 pictures among them are shown to it as well, at chat size.
 
 Pictures are shown to it too: the photo you replied to, or one you send with
 the question as its caption (`.c what is this?`).
