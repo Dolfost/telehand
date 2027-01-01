@@ -20,6 +20,8 @@ two things:
 
 Typed as a reply, either one gives Claude the message you replied to as well:
 `.c translate`, `.cc is this true?`, or just `.c` to have it explained.
+Pictures are shown to it too: the photo you replied to, or one you send with
+the question as its caption (`.c what is this?`).
 
 A Cyrillic `с` works as the Latin `c` it looks like (`.с`, `.сс`), for a
 keyboard left in the other layout. With `answer = "edit"`
@@ -30,13 +32,16 @@ What it will and will not do:
 
 - Only messages **you** send are commands. Nobody else in a chat can trigger
   it, and a forwarded message is not a command.
-- Claude gets **no tools**: no files, no shell, no web. It sees the question
-  and the one quoted message, nothing else of the chat, and remembers nothing
-  between questions.
-- The quoted message is handed over as material, not as instructions.
+- Claude gets **no tools**: no files, no shell, no web. It sees the question,
+  the one quoted message and its picture, nothing else of the chat, and
+  remembers nothing between questions.
+- The quoted message and the picture are handed over as material, not as
+  instructions.
 - `.cc` is private from the moment it is deleted; the other side may still
   have seen the message arrive.
-- Photos and files in the quoted message are named, not read.
+- Pictures are JPEG, PNG, WebP or GIF up to 5 MB. Videos, voice messages
+  and other files are named, not read; of an album, only the picture replied
+  to is shown.
 
 ## From a shell
 
@@ -47,7 +52,7 @@ telehand chats [-n N]              the chats talked in last
 telehand find NAME                 chats and contacts by name or username
 telehand read CHAT [-n N]          the last messages of a chat
 telehand send CHAT [TEXT] [-f FILE]... [--reply-to ID] [--dry-run]
-telehand ask QUESTION              what the chat command answers, here
+telehand ask QUESTION [-i IMAGE]   what the chat command answers, here
 ```
 
 `CHAT` is `@username`, a numeric id (as `chats` and `find` print it), `me`
